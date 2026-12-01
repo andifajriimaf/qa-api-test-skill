@@ -1,0 +1,56 @@
+{
+  "name": "API Negative Tests - Restful Booker",
+  "baseUrl": "https://restful-booker.herokuapp.com",
+  "headers": {"Content-Type": "application/json", "Accept": "application/json"},
+  "cases": [
+    {
+      "id": "TC01", "name": "Invalid token is rejected",
+      "method": "PUT", "path": "/booking/1",
+      "headers": {"Cookie": "token=invalid-token-123"},
+      "body": {"firstname": "Andi", "lastname": "QA", "totalprice": 150, "depositpaid": true,
+               "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
+      "expectedText": "401 / 403, no data returned",
+      "expect": {"status": [401, 403], "bodyNotContains": "firstname"}
+    },
+    {
+      "id": "TC02", "name": "Missing required field (firstname)",
+      "method": "POST", "path": "/booking",
+      "body": {"lastname": "QA", "totalprice": 150, "depositpaid": true,
+               "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
+      "expectedText": "400 Bad Request",
+      "expect": {"status": [400], "noServerError": true}
+    },
+    {
+      "id": "TC03", "name": "Wrong data type (totalprice = \"abc\")",
+      "method": "POST", "path": "/booking",
+      "body": {"firstname": "Andi", "lastname": "QA", "totalprice": "abc", "depositpaid": true,
+               "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
+      "expectedText": "400 Bad Request",
+      "expect": {"status": [400], "bodyNotContains": "bookingid"}
+    },
+    {
+      "id": "TC04", "name": "Boundary value (totalprice = -100)",
+      "method": "POST", "path": "/booking",
+      "body": {"firstname": "Andi", "lastname": "QA", "totalprice": -100, "depositpaid": true,
+               "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
+      "expectedText": "400 Bad Request",
+      "expect": {"status": [400]}
+    },
+    {
+      "id": "TC05a", "name": "Create booking (setup for duplicate check)", "setup": true,
+      "method": "POST", "path": "/booking",
+      "body": {"firstname": "Andi", "lastname": "QA", "totalprice": 150, "depositpaid": true,
+               "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
+      "expect": {"status": [200]},
+      "save": {"firstBookingId": "bookingid"}
+    },
+    {
+      "id": "TC05b", "name": "Duplicate request does not create a second booking",
+      "method": "POST", "path": "/booking",
+      "body": {"firstname": "Andi", "lastname": "QA", "totalprice": 150, "depositpaid": true,
+               "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
+      "expectedText": "409 or the same booking id",
+      "expect": {"sameAsVar": {"field": "bookingid", "var": "firstBookingId"}}
+    }
+  ]
+}
