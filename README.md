@@ -12,6 +12,18 @@ jalanin pakai Newman, dan bikin laporan defect.
 The result above comes from [examples/restful-booker](examples/restful-booker): 5 negative
 cases against a public practice API found 4 defects.
 
+### Proof from a real run
+
+Newman CLI output: TC01 passes, TC02 returns 500, TC03 and TC04 accept invalid data, and TC05b
+creates a second booking.
+
+![Newman CLI output](examples/restful-booker/screenshots/newman-cli.png)
+
+Newman HTML report (htmlextra): summary and failed assertions.
+
+![Newman HTML report summary](examples/restful-booker/screenshots/newman-report-summary.png)
+![Newman HTML report failed tests](examples/restful-booker/screenshots/newman-report-failed.png)
+
 ## Features
 
 - Negative test checklist with 12 categories (auth, required fields, data types, boundaries,

@@ -19,4 +19,10 @@ python ../../scripts/summarize.py newman/report.json cases.json
 | 4 | Boundary value (`totalprice: -100`) | 400 | 200, saved as `-100` | FAIL |
 | 5 | Duplicate request | 409 / same booking | 200, second booking created | FAIL |
 
+### Screenshots from the run
+
+![Newman CLI output](screenshots/newman-cli.png)
+![Newman HTML report summary](screenshots/newman-report-summary.png)
+![Newman HTML report failed tests](screenshots/newman-report-failed.png)
+
 `collection.json` is the generated collection; import it into Postman to run it there.
