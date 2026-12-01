@@ -1,0 +1,22 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Run unit tests
+      run: python -m unittest discover -s tests -v
+    - name: Build example collection
+      run: |
+        python scripts/build_collection.py examples/restful-booker/cases.json -o /tmp/collection.json
+        python -c "import json; c = json.load(open('/tmp/collection.json')); assert len(c['item']) == 5"

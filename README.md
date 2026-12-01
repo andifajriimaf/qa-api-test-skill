@@ -1,5 +1,7 @@
 # QA API Test Skill
 
+[![Tests](https://github.com/andifajriimaf/qa-api-test-skill/actions/workflows/tests.yml/badge.svg)](https://github.com/andifajriimaf/qa-api-test-skill/actions/workflows/tests.yml)
+
 An agent skill (`SKILL.md`) that tests APIs the way a QA engineer does: design the test cases
 first, get them approved, then generate a Postman collection, run it with Newman, and report
 defects. Works with Claude Code, Devin, and other agents that read `SKILL.md`.
@@ -70,6 +72,13 @@ python ../../scripts/summarize.py newman/report.json cases.json
 | `scripts/build_collection.py` | `cases.json` to Postman v2.1 collection |
 | `scripts/summarize.py` | Newman JSON report to a Markdown result table |
 | `examples/restful-booker/` | Example spec, generated collection and results |
+| `tests/` | Unit test (`python -m unittest discover -s tests`) |
+
+## Skill terkait
+
+- [qa-testcase-skill](https://github.com/andifajriimaf/qa-testcase-skill) — test case
+  UI/fungsional siap Excel dari PRD/user story. Pakai itu untuk dokumentasi uji,
+  lalu lanjut ke skill ini untuk automate endpoint API-nya.
 
 ## Requirements
 
