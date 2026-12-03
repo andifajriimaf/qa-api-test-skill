@@ -36,6 +36,11 @@ def collect(report, spec):
     return results
 
 
+def md_cell(value):
+    """Keep a value inside one Markdown table cell."""
+    return " ".join(str(value).splitlines()).replace("|", "\\|")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("report")
@@ -48,7 +53,8 @@ def main():
     print("|---|---|---|---|")
     for r in results:
         actual = f"{r['code']}" + (f" ({r['error']})" if r["error"] else "")
-        print(f"| {r['name']} | {r['expected']} | {actual} | {'PASS' if r['passed'] else 'FAIL'} |")
+        cells = [md_cell(v) for v in (r["name"], r["expected"], actual)]
+        print(f"| {' | '.join(cells)} | {'PASS' if r['passed'] else 'FAIL'} |")
     print(f"\n**{len(results) - failed} passed, {failed} failed** out of {len(results)} test cases.")
 
 

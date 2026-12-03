@@ -301,6 +301,9 @@ class TestExportExcel(unittest.TestCase):
         export_excel.export(report, cases, str(path))
         self.assertEqual(sheet_values(path, 1)[2][5], "ab _x005F_x0041_")
 
+    def test_md_cell_keeps_row_intact(self):
+        self.assertEqual(summarize.md_cell("line 1\nline 2 | x"), "line 1 line 2 \\| x")
+
 
 if __name__ == "__main__":
     unittest.main()
