@@ -280,6 +280,27 @@ class TestExportExcel(unittest.TestCase):
         export_excel.export(report, cases, str(path))
         self.assertEqual(sheet_values(path, 1)[1][6], "<script> & \"quotes\"")
 
+    def test_request_error_is_fail(self):
+        report = {"run": {"executions": [{"item": {"name": "TC01 - Valid"},
+                  "requestError": {"message": "connect ECONNREFUSED"}, "assertions": []}]}}
+        r = summarize.collect(report, {"cases": [{"id": "TC01", "name": "Valid"}]})[0]
+        self.assertFalse(r["passed"])
+        self.assertEqual(r["error"], "Request error: connect ECONNREFUSED")
+
+    def test_test_script_error_is_fail(self):
+        report = {"run": {"executions": [{"item": {"name": "TC01 - Valid"},
+                  "response": {"code": 200}, "assertions": [],
+                  "testScript": [{"error": {"message": "pm is not defined"}}]}]}}
+        r = summarize.collect(report, {"cases": [{"id": "TC01", "name": "Valid"}]})[0]
+        self.assertFalse(r["passed"])
+
+    def test_control_chars_and_escape_codes_preserved(self):
+        report, cases = sample_run()
+        cases["cases"][2]["testData"] = "a\x00b _x0041_"
+        path = Path(tempfile.mkdtemp()) / "r.xlsx"
+        export_excel.export(report, cases, str(path))
+        self.assertEqual(sheet_values(path, 1)[2][5], "ab _x005F_x0041_")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,14 +17,18 @@ def collect(report, spec):
         if case.get("setup"):
             continue
         response = ex.get("response", {})
-        errors = [a for a in ex.get("assertions", []) if a.get("error")]
+        errors = [a["error"]["message"] for a in ex.get("assertions", []) if a.get("error")]
+        if ex.get("requestError"):
+            errors.insert(0, f"Request error: {ex['requestError'].get('message', 'no response')}")
+        errors += [f"Test script error: {t['error'].get('message', '')}"
+                   for t in ex.get("testScript", []) if t.get("error")]
         results.append({
             "name": name,
             "case": case,
             "code": response.get("code", "-"),
             "status_text": response.get("status", ""),
             "response_time": response.get("responseTime"),
-            "error": errors[0]["error"]["message"] if errors else "",
+            "error": errors[0] if errors else "",
             "expected": case.get("expectedText") or ", ".join(
                 f"{k}={v}" for k, v in case.get("expect", {}).items()),
             "passed": not errors,
@@ -37,7 +41,7 @@ def main():
     ap.add_argument("report")
     ap.add_argument("spec")
     args = ap.parse_args()
-    results = collect(json.load(open(args.report)), json.load(open(args.spec)))
+    results = collect(json.load(open(args.report, encoding="utf-8")), json.load(open(args.spec, encoding="utf-8")))
 
     failed = sum(not r["passed"] for r in results)
     print("| Test case | Expected | Actual | Result |")

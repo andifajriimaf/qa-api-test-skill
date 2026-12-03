@@ -8,6 +8,7 @@ Sheet "Summary": totals and pass rate. Standard library only (writes the .xlsx X
 """
 import argparse
 import json
+import re
 import zipfile
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape
@@ -81,10 +82,14 @@ def _col(i):
     return name
 
 
+INVALID_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+ESCAPE_CODE = re.compile("(_x[0-9A-Fa-f]{4}_)")
+
+
 def _cell(ref, value, style):
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return f'<c r="{ref}" s="{style}"><v>{value}</v></c>'
-    text = escape(str(value))
+    text = escape(ESCAPE_CODE.sub(r"_x005F\1", INVALID_XML.sub("", str(value))))
     return f'<c r="{ref}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{text}</t></is></c>'
 
 
@@ -209,7 +214,7 @@ def main():
     ap.add_argument("spec")
     ap.add_argument("-o", "--output", default="newman/report.xlsx")
     args = ap.parse_args()
-    results = export(json.load(open(args.report)), json.load(open(args.spec)), args.output)
+    results = export(json.load(open(args.report, encoding="utf-8")), json.load(open(args.spec, encoding="utf-8")), args.output)
     failed = sum(not r["passed"] for r in results)
     print(f"Excel report: {args.output} ({len(results) - failed} passed, {failed} failed)")
 
