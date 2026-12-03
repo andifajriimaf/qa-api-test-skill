@@ -4,7 +4,8 @@
   "headers": {"Content-Type": "application/json", "Accept": "application/json"},
   "cases": [
     {
-      "id": "TC01", "name": "Invalid token is rejected",
+      "id": "TC01", "name": "Invalid token is rejected", "category": "Auth",
+      "testData": "Cookie: token=invalid-token-123",
       "method": "PUT", "path": "/booking/1",
       "headers": {"Cookie": "token=invalid-token-123"},
       "body": {"firstname": "Andi", "lastname": "QA", "totalprice": 150, "depositpaid": true,
@@ -13,7 +14,8 @@
       "expect": {"status": [401, 403], "bodyNotContains": "firstname"}
     },
     {
-      "id": "TC02", "name": "Missing required field (firstname)",
+      "id": "TC02", "name": "Missing required field (firstname)", "category": "Required field",
+      "testData": "Body without firstname",
       "method": "POST", "path": "/booking",
       "body": {"lastname": "QA", "totalprice": 150, "depositpaid": true,
                "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
@@ -21,7 +23,8 @@
       "expect": {"status": [400], "noServerError": true}
     },
     {
-      "id": "TC03", "name": "Wrong data type (totalprice = \"abc\")",
+      "id": "TC03", "name": "Wrong data type (totalprice = \"abc\")", "category": "Data type",
+      "testData": "totalprice: \"abc\"",
       "method": "POST", "path": "/booking",
       "body": {"firstname": "Andi", "lastname": "QA", "totalprice": "abc", "depositpaid": true,
                "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
@@ -29,7 +32,8 @@
       "expect": {"status": [400], "bodyNotContains": "bookingid"}
     },
     {
-      "id": "TC04", "name": "Boundary value (totalprice = -100)",
+      "id": "TC04", "name": "Boundary value (totalprice = -100)", "category": "Boundary",
+      "testData": "totalprice: -100",
       "method": "POST", "path": "/booking",
       "body": {"firstname": "Andi", "lastname": "QA", "totalprice": -100, "depositpaid": true,
                "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
@@ -45,7 +49,8 @@
       "save": {"firstBookingId": "bookingid"}
     },
     {
-      "id": "TC05b", "name": "Duplicate request does not create a second booking",
+      "id": "TC05b", "name": "Duplicate request does not create a second booking", "category": "Duplicate / idempotency",
+      "testData": "Same body as TC05a, sent again",
       "method": "POST", "path": "/booking",
       "body": {"firstname": "Andi", "lastname": "QA", "totalprice": 150, "depositpaid": true,
                "bookingdates": {"checkin": "2026-12-01", "checkout": "2026-12-03"}},
