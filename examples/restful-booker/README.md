@@ -7,6 +7,7 @@ API testing, and it has intentional bugs.
 python ../../scripts/build_collection.py cases.json -o collection.json
 npx newman run collection.json -r cli,json --reporter-json-export newman/report.json
 python ../../scripts/summarize.py newman/report.json cases.json
+python ../../scripts/export_excel.py newman/report.json cases.json -o newman/report.xlsx
 ```
 
 ![Results](results.png)
@@ -24,5 +25,12 @@ python ../../scripts/summarize.py newman/report.json cases.json
 ![Newman CLI output](screenshots/newman-cli.png)
 ![Newman HTML report summary](screenshots/newman-report-summary.png)
 ![Newman HTML report failed tests](screenshots/newman-report-failed.png)
+
+### Excel report
+
+[report.xlsx](report.xlsx) is the Excel report from this run.
+
+![Excel report: Test Results sheet](screenshots/excel-test-results.png)
+![Excel report: Summary sheet](screenshots/excel-summary.png)
 
 `collection.json` is the generated collection; import it into Postman to run it there.

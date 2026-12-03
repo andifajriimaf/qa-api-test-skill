@@ -19,4 +19,4 @@ jobs:
     - name: Build example collection
       run: |
         python scripts/build_collection.py examples/restful-booker/cases.json -o /tmp/collection.json
-        python -c "import json; c = json.load(open('/tmp/collection.json')); assert len(c['item']) == 5"
+        python -c "import json; c = json.load(open('/tmp/collection.json')); assert len(c['item']) == 6"

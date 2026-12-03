@@ -26,6 +26,15 @@ Newman HTML report (htmlextra): summary and failed assertions.
 ![Newman HTML report summary](examples/restful-booker/screenshots/newman-report-summary.png)
 ![Newman HTML report failed tests](examples/restful-booker/screenshots/newman-report-failed.png)
 
+### Excel report
+
+After the Newman run, `scripts/export_excel.py` writes `newman/report.xlsx`: one row per test
+case with category, test data, expected vs actual, PASS/FAIL and response time, plus a Summary
+sheet. Sample file: [examples/restful-booker/report.xlsx](examples/restful-booker/report.xlsx).
+
+![Excel report: Test Results sheet](examples/restful-booker/screenshots/excel-test-results.png)
+![Excel report: Summary sheet](examples/restful-booker/screenshots/excel-summary.png)
+
 ## Features
 
 - Negative test checklist with 12 categories (auth, required fields, data types, boundaries,
@@ -34,6 +43,7 @@ Newman HTML report (htmlextra): summary and failed assertions.
 - `cases.json` spec converted to a Postman v2.1 collection you can import into Postman
 - Newman run with CLI, JSON and HTML reports
 - Markdown summary of expected vs actual results, with PASS/FAIL per case
+- Excel report (`.xlsx`) with a Test Results sheet and a Summary sheet, no extra Python packages
 
 ## Install
 
@@ -60,7 +70,22 @@ cd examples/restful-booker
 python ../../scripts/build_collection.py cases.json -o collection.json
 npx newman run collection.json -r cli,json --reporter-json-export newman/report.json
 python ../../scripts/summarize.py newman/report.json cases.json
+python ../../scripts/export_excel.py newman/report.json cases.json -o newman/report.xlsx
 ```
+
+Steps:
+
+1. `build_collection.py` turns `cases.json` into `collection.json` (import it into Postman if you like).
+2. `newman run` executes the collection and saves the raw results to `newman/report.json`.
+   Newman exits with code 1 when a test fails; that is expected, the report is still written.
+3. `summarize.py` prints the expected vs actual table in the terminal.
+4. `export_excel.py` writes `newman/report.xlsx`. Open it in Excel, Google Sheets or LibreOffice.
+
+To get your own scenario details in the Excel report, add two optional keys to each case in
+`cases.json`: `category` (for example `"Boundary"`) and `testData` (for example
+`"totalprice: -100"`). Without `testData`, the report shows the request headers and body.
+
+![Terminal output of the four steps](examples/restful-booker/screenshots/excel-export-steps.png)
 
 ## Files
 
@@ -71,6 +96,7 @@ python ../../scripts/summarize.py newman/report.json cases.json
 | `templates/test-case-table.md` | Test case table format for user approval |
 | `scripts/build_collection.py` | `cases.json` to Postman v2.1 collection |
 | `scripts/summarize.py` | Newman JSON report to a Markdown result table |
+| `scripts/export_excel.py` | Newman JSON report to an Excel test report (`.xlsx`) |
 | `examples/restful-booker/` | Example spec, generated collection and results |
 | `tests/` | Unit test (`python -m unittest discover -s tests`) |
 
