@@ -67,7 +67,7 @@ class TestBuildCollection(unittest.TestCase):
         req = self.col["item"][0]["request"]
         self.assertEqual(req["method"], "POST")
         self.assertEqual(req["url"]["raw"], "{{baseUrl}}/users")
-        self.assertEqual(req["url"]["path"], ["{{baseUrl}}", "users"])
+        self.assertEqual(req["url"]["path"], ["users"])
 
     def test_headers_merged_with_defaults(self):
         req = self.col["item"][1]["request"]
