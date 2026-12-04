@@ -91,8 +91,8 @@ if __name__ == "__main__":
     ap.add_argument("spec")
     ap.add_argument("-o", "--out", default="collection.json")
     args = ap.parse_args()
-    with open(args.spec) as f:
+    with open(args.spec, encoding="utf-8") as f:
         collection = build(json.load(f))
-    with open(args.out, "w") as f:
+    with open(args.out, "w", encoding="utf-8") as f:
         json.dump(collection, f, indent=2)
     print(f"Wrote {args.out} with {len(collection['item'])} requests")

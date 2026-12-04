@@ -40,7 +40,13 @@ then automate and report. Works with any agent that reads `SKILL.md`.
    table (test case, expected, actual, PASS/FAIL). For every FAIL, write a short defect:
    title, steps (request), expected, actual (status code and relevant body), and severity.
    A 5xx on bad input, accepted invalid data, and duplicate transactions are at least Major.
-7. **Hand over.** Give the user `cases.json`, `collection.json`, `newman/report.html`, and
+   Then export the Excel report:
+   `python scripts/export_excel.py newman/report.json cases.json -o newman/report.xlsx`
+   Sheet "Test Results" has one row per case (ID, scenario, category, method, endpoint,
+   test data, expected, actual, PASS/FAIL, response time); sheet "Summary" has totals and
+   pass rate.
+7. **Hand over.** Give the user `cases.json`, `collection.json`, `newman/report.xlsx`,
+   `newman/report.html`, and
    the defect list. Do not "fix" expectations to make tests pass; a failing test is a finding.
 
 ## Spec format (`cases.json`)
@@ -53,6 +59,7 @@ then automate and report. Works with any agent that reads `SKILL.md`.
   "cases": [
     {
       "id": "TC01", "name": "Missing required field (email)",
+      "category": "Required field", "testData": "Body without email",
       "method": "POST", "path": "/users",
       "headers": {"Authorization": "Bearer {{token}}"},
       "body": {"name": "Andi"},
@@ -72,6 +79,9 @@ then automate and report. Works with any agent that reads `SKILL.md`.
 | `bodyContains` / `bodyNotContains` | Text that must / must not appear in the response |
 | `maxResponseTimeMs` | Upper limit for response time |
 | `sameAsVar` | `{"field", "var"}`: response field must equal a saved variable, or the status is 409 (duplicate checks) |
+
+Optional report keys: `category` (negative test category, shown in the Excel report) and
+`testData` (short human-readable input; without it the report shows the case headers and body).
 
 Other case keys: `save` (`{"varName": "responseField"}` stores a value for later cases) and
 `setup: true` (a helper request that is left out of the summary table).

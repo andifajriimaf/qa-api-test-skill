@@ -4,12 +4,15 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_collection
+import export_excel
 import summarize
 
 
@@ -67,6 +70,7 @@ class TestBuildCollection(unittest.TestCase):
         req = self.col["item"][0]["request"]
         self.assertEqual(req["method"], "POST")
         self.assertEqual(req["url"]["raw"], "{{baseUrl}}/users")
+        self.assertEqual(req["url"]["host"], ["{{baseUrl}}"])
         self.assertEqual(req["url"]["path"], ["users"])
 
     def test_headers_merged_with_defaults(self):
@@ -176,6 +180,129 @@ class TestSummarize(unittest.TestCase):
         cases = {"cases": [{"id": "TC01", "name": "X", "expect": {"status": [200]}}]}
         out = self.run_summarize(report, cases)
         self.assertIn("status=[200]", out)
+
+
+def sample_run():
+    report = {"run": {"timings": {"started": 1796263436087}, "executions": [
+        {"item": {"name": "TC00 - setup"}, "response": {"code": 200, "status": "OK"},
+         "assertions": []},
+        {"item": {"name": "TC01 - Valid"},
+         "response": {"code": 200, "status": "OK", "responseTime": 120}, "assertions": []},
+        {"item": {"name": "TC02 - Missing field"},
+         "response": {"code": 500, "status": "Internal Server Error", "responseTime": 80},
+         "assertions": [{"error": {"message": "expected 500 to be one of [ 400 ]"}}]},
+    ]}}
+    cases = {"name": "My API", "baseUrl": "https://api.example.com", "cases": [
+        {"id": "TC00", "name": "setup", "setup": True},
+        {"id": "TC01", "name": "Valid", "category": "Positive", "method": "POST",
+         "path": "/users", "body": {"name": "Andi"}, "expectedText": "200 OK"},
+        {"id": "TC02", "name": "Missing field", "category": "Required field",
+         "method": "POST", "path": "/users", "testData": "Body without name",
+         "expectedText": "400 Bad Request"},
+    ]}
+    return report, cases
+
+
+SS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+
+def sheet_values(path, n):
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read(f"xl/worksheets/sheet{n}.xml"))
+    rows = []
+    for row in root.iter(SS + "row"):
+        vals = []
+        for c in row.findall(SS + "c"):
+            t = c.find(f"{SS}is/{SS}t")
+            vals.append(t.text if t is not None else c.find(SS + "v").text)
+        rows.append(vals)
+    return rows
+
+
+def sheet_styles(path, n):
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read(f"xl/worksheets/sheet{n}.xml"))
+    return {c.get("r"): c.get("s") for c in root.iter(SS + "c")}
+
+
+class TestExportExcel(unittest.TestCase):
+    def export(self):
+        report, cases = sample_run()
+        d = tempfile.mkdtemp()
+        path = Path(d) / "report.xlsx"
+        export_excel.export(report, cases, str(path))
+        return path
+
+    def test_valid_xlsx_package(self):
+        path = self.export()
+        with zipfile.ZipFile(path) as z:
+            names = set(z.namelist())
+            for name in names:
+                if name.endswith((".xml", ".rels")):
+                    ET.fromstring(z.read(name))
+        for part in ("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml",
+                     "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"):
+            self.assertIn(part, names)
+
+    def test_results_sheet_rows(self):
+        rows = sheet_values(self.export(), 1)
+        self.assertEqual(rows[0], export_excel.HEADERS)
+        self.assertEqual(len(rows), 3)  # header + 2 cases, setup skipped
+        self.assertEqual(rows[1], ["TC01", "Valid", "Positive", "POST", "/users",
+                                   '{"name": "Andi"}', "200 OK", "200 OK", "PASS", "120"])
+        self.assertEqual(rows[2][5], "Body without name")
+        self.assertEqual(rows[2][7], "500 Internal Server Error\nexpected 500 to be one of [ 400 ]")
+        self.assertEqual(rows[2][8], "FAIL")
+
+    def test_status_cells_colored(self):
+        styles = sheet_styles(self.export(), 1)
+        self.assertEqual(styles["I2"], str(export_excel.PASS))
+        self.assertEqual(styles["I3"], str(export_excel.FAIL))
+        self.assertEqual(styles["A1"], str(export_excel.HEADER))
+
+    def test_summary_sheet(self):
+        rows = dict(map(tuple, sheet_values(self.export(), 2)))
+        self.assertEqual(rows["Collection"], "My API")
+        self.assertEqual(rows["Total test cases"], "2")
+        self.assertEqual(rows["Passed"], "1")
+        self.assertEqual(rows["Failed"], "1")
+        self.assertEqual(rows["Pass rate"], "50%")
+        self.assertEqual(rows["Run at"], "2026-12-03 02:03 UTC")
+
+    def test_test_data_falls_back_to_headers_and_body(self):
+        case = {"headers": {"Cookie": "token=x"}, "body": {"a": 1}}
+        self.assertEqual(export_excel.test_data(case), 'Cookie: token=x\n{"a": 1}')
+
+    def test_xml_special_characters_escaped(self):
+        report, cases = sample_run()
+        cases["cases"][1]["expectedText"] = "<script> & \"quotes\""
+        path = Path(tempfile.mkdtemp()) / "r.xlsx"
+        export_excel.export(report, cases, str(path))
+        self.assertEqual(sheet_values(path, 1)[1][6], "<script> & \"quotes\"")
+
+    def test_request_error_is_fail(self):
+        report = {"run": {"executions": [{"item": {"name": "TC01 - Valid"},
+                  "requestError": {"message": "connect ECONNREFUSED"}, "assertions": []}]}}
+        r = summarize.collect(report, {"cases": [{"id": "TC01", "name": "Valid"}]})[0]
+        self.assertFalse(r["passed"])
+        self.assertEqual(r["error"], "Request error: connect ECONNREFUSED")
+
+    def test_test_script_error_is_fail(self):
+        report = {"run": {"executions": [{"item": {"name": "TC01 - Valid"},
+                  "response": {"code": 200}, "assertions": [],
+                  "testScript": [{"error": {"message": "pm is not defined"}}]}]}}
+        r = summarize.collect(report, {"cases": [{"id": "TC01", "name": "Valid"}]})[0]
+        self.assertFalse(r["passed"])
+
+    def test_control_chars_and_escape_codes_preserved(self):
+        report, cases = sample_run()
+        cases["cases"][2]["testData"] = "a\x00b _x0041_"
+        path = Path(tempfile.mkdtemp()) / "r.xlsx"
+        export_excel.export(report, cases, str(path))
+        self.assertEqual(sheet_values(path, 1)[2][5], "ab _x005F_x0041_")
+
+    def test_md_cell_keeps_row_intact(self):
+        self.assertEqual(summarize.md_cell("line 1\nline 2 | x"), "line 1 line 2 \\| x")
 
 
 if __name__ == "__main__":
